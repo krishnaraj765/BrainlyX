@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import './style.css';
+import AuthPage from './AuthPage';
 
 const GAMES_DATA = {
   alphabet: [
@@ -90,6 +91,12 @@ const ACTIVITY_CARDS = [
 ];
 
 export default function App() {
+  // Authentication State (Blocks app until logged in)
+  const [user, setUser] = useState(() => {
+    const saved = localStorage.getItem('brainlyx_current_user');
+    return saved ? JSON.parse(saved) : null;
+  });
+
   // Navigation & Filtering State
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState('all');
@@ -104,6 +111,23 @@ export default function App() {
   const [isFinished, setIsFinished] = useState(false);
 
   const activitiesRef = useRef(null);
+
+  const handleAuthSuccess = (userData) => {
+    localStorage.setItem('brainlyx_current_user', JSON.stringify(userData));
+    setUser(userData);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('brainlyx_current_user');
+    localStorage.removeItem('brainlyx_token');
+    setUser(null);
+    setMenuOpen(false);
+  };
+
+  // Block access until logged in
+  if (!user) {
+    return <AuthPage onAuthSuccess={handleAuthSuccess} />;
+  }
 
   // Speech Synthesis Helper
   const say = (text) => {
@@ -126,13 +150,12 @@ export default function App() {
 
   const handleSearchChange = (e) => {
     setSearchQuery(e.target.value);
-    setActiveCategory(''); // Deselect filter buttons on search, matching original JS
+    setActiveCategory('');
   };
 
   const filteredCards = ACTIVITY_CARDS.filter((card) => {
     if (searchQuery.trim() !== '') {
       const q = searchQuery.toLowerCase();
-      // Matches card.innerText.toLowerCase().includes(value)
       const searchableText = `${card.emoji} ${card.title} ${card.description} Play Now →`.toLowerCase();
       return searchableText.includes(q);
     }
@@ -156,7 +179,7 @@ export default function App() {
     const currentQuestion = GAMES_DATA[currentGame][questionIndex];
     if (value === currentQuestion.correct) {
       setFeedback({ text: '🎉 Hooray! You got it right!', color: '#269d62' });
-      say('Wonderful! You got it right!');
+      say(`Wonderful ${user.childName}! You got it right!`);
     } else {
       setFeedback({
         text: `😊 Good try! The answer is ${currentQuestion.correct}.`,
@@ -196,9 +219,10 @@ export default function App() {
           <a href="#categories" onClick={() => setMenuOpen(false)}>Categories</a>
           <a href="#activities" onClick={() => setMenuOpen(false)}>Play &amp; Learn</a>
           <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
-          <a href="#activities" className="btn" onClick={() => setMenuOpen(false)}>
-            Start Learning ✨
-          </a>
+          <span className="user-badge">🧒 Hi, {user.childName}!</span>
+          <button className="btn logout-btn" onClick={handleLogout}>
+            Logout
+          </button>
         </div>
         <button className="menu-btn" onClick={() => setMenuOpen((prev) => !prev)}>
           ☰
@@ -210,7 +234,7 @@ export default function App() {
         <div className="floating f2">🌈</div>
 
         <div className="hero-content">
-          <span className="tag">🌟 Welcome, Little Explorer!</span>
+          <span className="tag">🌟 Welcome, {user.childName}!</span>
           <h1>
             Big Dreams Begin With <span>Little Steps!</span>
           </h1>
@@ -224,7 +248,9 @@ export default function App() {
             </a>
             <button
               className="btn btn-white"
-              onClick={() => say('Welcome to BrainlyX! Let us learn and have fun together!')}
+              onClick={() =>
+                say(`Welcome to BrainlyX ${user.childName}! Let us learn and have fun together!`)
+              }
             >
               🔊 Say Hello
             </button>
